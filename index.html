@@ -8,29 +8,98 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta name="theme-color" content="#ffffff">
 <style>
-  body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#1c1c1e}
-  main{max-width:520px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px}
-  h1{color:#2f5f8f}
-  .tarjeta{background:#f2f4f7;border-radius:14px;padding:16px;margin-bottom:16px}
-  input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #d1d5db}
-  button{margin-top:10px;background:#2f5f8f;color:#fff;border:0}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#17202b}
+  main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 110px)}
+  h1{font-size:24px;margin:0 0 12px}
+  h2{font-size:17px;margin:20px 0 4px}
+  button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:12px;border:1px solid #dde2e8;background:#fff;padding:8px 12px}
+  input,select{width:100%;font-size:16px}
+  button{cursor:pointer}
+  .segmento{display:flex;gap:6px;background:#f3f5f8;border-radius:14px;padding:4px}
+  .segmento button{flex:1;border:0;background:transparent}
+  .segmento button[aria-pressed="true"]{background:#fff;color:#2f5f8f;font-weight:600}
+  .total{background:#2f5f8f;color:#fff;border-radius:22px;padding:20px;margin:12px 0}
+  .total strong{display:block;font-size:40px;margin:6px 0;overflow-wrap:anywhere}
+  .mes{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .mes button{width:48px}
+  .cobrar{border:1px solid #e3e7ec;border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;gap:8px}
+  ul{list-style:none;margin:0;padding:0}
+  li button{width:100%;display:flex;justify-content:space-between;gap:12px;text-align:left;border:0;border-bottom:1px solid #eceff3;border-radius:0;padding:12px 0}
+  li small{display:block;color:#5b6573;margin-top:3px}
+  li .importe{text-align:right;font-weight:700;white-space:nowrap}
+  .vacio,.aviso{color:#5b6573;font-size:14px}
+  .principal{background:#2f5f8f;color:#fff;border:0;font-weight:600}
+  #nuevo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);width:min(488px,calc(100% - 32px));min-height:56px;border-radius:18px}
+  dialog{border:0;border-radius:20px;padding:20px;width:min(520px,calc(100% - 16px));max-height:92vh;color:#17202b}
+  dialog::backdrop{background:rgba(23,32,43,.45)}
+  form{display:flex;flex-direction:column;gap:12px}
+  label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#5b6573}
+  label input,label select{color:#17202b}
+  .borrar{color:#a3342c}
+  #error{color:#a3342c;margin:0}
+  @media (min-width:900px){
+    main{max-width:1040px;display:grid;grid-template-columns:400px 1fr;gap:0 32px;align-items:start}
+    #nuevo{width:400px}
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>Prueba técnica 0.1</h1>
-  <div class="tarjeta">
-    <label for="nota">Dato de prueba (inventado)</label>
-    <input id="nota" placeholder="Ejemplo: Café 45 pesos">
-    <button id="guardar">Guardar</button>
-    <p>Guardado: <strong id="guardado">nada todavía</strong></p>
-  </div>
-  <div class="tarjeta">
-    <p>Abierta desde el icono: <strong id="instalada">…</strong></p>
-    <p>Lista para usar sin internet: <strong id="offline">…</strong></p>
-    <p>Almacenamiento persistente: <strong id="persistente">…</strong></p>
-  </div>
+  <section>
+    <h1>Mis finanzas</h1>
+    <div class="segmento" role="group" aria-label="Perfil">
+      <button type="button" data-perfil="personal">Personal</button>
+      <button type="button" data-perfil="trabajo">Trabajo</button>
+    </div>
+    <div class="total">
+      <span>Mis gastos del mes</span>
+      <strong id="total">$0.00</strong>
+    </div>
+    <div class="mes">
+      <button type="button" id="antes" aria-label="Mes anterior">‹</button>
+      <span id="mes"></span>
+      <button type="button" id="despues" aria-label="Mes siguiente">›</button>
+    </div>
+    <h2>No me corresponde</h2>
+    <div class="cobrar"><span>Por cobrar este mes</span><strong id="cobrar">$0.00</strong></div>
+    <p class="aviso">Versión 1.0, entrega 1. Todavía no hay respaldo: no confíes aquí tu único registro.</p>
+  </section>
+  <section>
+    <h2>Gastos</h2>
+    <ul id="lista"></ul>
+    <p class="vacio" id="vacio">Sin gastos en este mes. Toca “Registrar gasto”.</p>
+  </section>
 </main>
-<script src="./app.js"></script>
+<button type="button" id="nuevo" class="principal">+ Registrar gasto</button>
+
+<dialog id="dialogo" aria-labelledby="titulo">
+  <form id="forma" novalidate>
+    <h2 id="titulo" style="margin:0"></h2>
+    <label>Importe (MXN)<input name="importe" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+    <label>Descripción<input name="descripcion" autocomplete="off" maxlength="80"></label>
+    <label>Fecha<input name="fecha" type="date"></label>
+    <label>Categoría<select name="categoria"></select></label>
+    <label>¿Te corresponde este gasto?
+      <select name="mio"><option value="si">Sí, es mío</option><option value="no">No me corresponde</option></select>
+    </label>
+    <div id="ajeno" hidden style="display:flex;flex-direction:column;gap:12px">
+      <label>¿De quién es? (opcional)<input name="dequien" autocomplete="off" maxlength="60"></label>
+      <label>¿Ya te lo pagaron?
+        <select name="pagado"><option value="no">Por cobrar</option><option value="si">Ya me pagaron</option></select>
+      </label>
+    </div>
+    <label>¿Tienes la factura?<select name="factura"></select></label>
+    <p id="error" role="alert"></p>
+    <button type="submit" class="principal">Guardar</button>
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="button" id="borrar" class="borrar">Borrar gasto</button>
+  </form>
+</dialog>
+
+<script src="./logica.js?v=1.0.1"></script>
+<script src="./datos.js?v=1.0.1"></script>
+<script src="./app.js?v=1.0.1"></script>
 </body>
 </html>
