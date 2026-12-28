@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis finanzas</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff">
+<style>
+  body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#1c1c1e}
+  main{max-width:520px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px}
+  h1{color:#2f5f8f}
+  .tarjeta{background:#f2f4f7;border-radius:14px;padding:16px;margin-bottom:16px}
+  input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #d1d5db}
+  button{margin-top:10px;background:#2f5f8f;color:#fff;border:0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Prueba técnica 0.1</h1>
+  <div class="tarjeta">
+    <label for="nota">Dato de prueba (inventado)</label>
+    <input id="nota" placeholder="Ejemplo: Café 45 pesos">
+    <button id="guardar">Guardar</button>
+    <p>Guardado: <strong id="guardado">nada todavía</strong></p>
+  </div>
+  <div class="tarjeta">
+    <p>Abierta desde el icono: <strong id="instalada">…</strong></p>
+    <p>Lista para usar sin internet: <strong id="offline">…</strong></p>
+    <p>Almacenamiento persistente: <strong id="persistente">…</strong></p>
+  </div>
+</main>
+<script src="./app.js"></script>
+</body>
+</html>
