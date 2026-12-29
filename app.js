@@ -345,6 +345,35 @@ $('fiscales').addEventListener('submit', async e => {
   catch (err) { $('estado-fiscales').textContent = 'No se pudo guardar.'; }
 });
 
+/* ---------- Constancia fiscal (solo en este dispositivo) ---------- */
+let constancia = null;
+function pintarConstancia(aviso) {
+  $('estado-constancia').textContent = aviso || (constancia ? `Guardada en este dispositivo: ${constancia.name}` : 'Sin constancia. Se guarda solo en este dispositivo.');
+  $('compartir-constancia').hidden = $('quitar-constancia').hidden = !constancia;
+}
+$('constancia').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return pintarConstancia('Elige un archivo PDF.');
+  if (f.size > 10 * 1024 * 1024) return pintarConstancia('El archivo es demasiado grande (máximo 10 MB).');
+  const nueva = { name: f.name, blob: f.slice(0, f.size, 'application/pdf') };
+  try { await Datos.ponerAjuste('constancia', nueva); constancia = nueva; pintarConstancia(); }
+  catch (err) { pintarConstancia('No se pudo guardar.'); }
+});
+$('compartir-constancia').onclick = () => {
+  const archivo = new File([constancia.blob], constancia.name, { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [archivo] })) navigator.share({ files: [archivo] }).catch(() => {});
+  else window.open(URL.createObjectURL(archivo), '_blank');
+};
+$('quitar-constancia').onclick = async () => {
+  if (!confirm('¿Quitar la constancia de la app?')) return;
+  try { await Datos.ponerAjuste('constancia', null); constancia = null; pintarConstancia(); }
+  catch (err) { pintarConstancia('No se pudo quitar.'); }
+};
+pintarConstancia();
+Datos.ajuste('constancia').then(c => { constancia = c || null; pintarConstancia(); }).catch(() => {});
+
 /* ---------- Navegación ---------- */
 document.querySelectorAll('[data-perfil]').forEach(b => b.onclick = () => {
   perfil = b.dataset.perfil;

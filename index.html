@@ -149,7 +149,14 @@
       <button type="submit" class="principal">Guardar mis datos</button>
       <p class="suave" id="estado-fiscales" role="status">Se guardan solo en este dispositivo.</p>
     </form>
-    <p class="suave">Versión 1.1.1. Todavía no hay respaldo para restaurar: conserva tus tickets y facturas.</p>
+    <h2>Mi constancia fiscal</h2>
+    <div class="pila">
+      <p class="suave" id="estado-constancia" role="status"></p>
+      <label class="boton">Cargar constancia (PDF)<input id="constancia" type="file" accept="application/pdf,.pdf" hidden></label>
+      <button type="button" id="compartir-constancia" class="principal" hidden>Ver o compartir constancia</button>
+      <button type="button" id="quitar-constancia" class="borrar" hidden>Quitar constancia</button>
+    </div>
+    <p class="suave">Versión 1.1.2. Todavía no hay respaldo para restaurar: conserva tus tickets y facturas.</p>
   </div>
 </main>
 
@@ -209,8 +216,8 @@
   </form>
 </dialog>
 
-<script src="./logica.js?v=1.1.1"></script>
-<script src="./datos.js?v=1.1.1"></script>
-<script src="./app.js?v=1.1.1"></script>
+<script src="./logica.js?v=1.1.2"></script>
+<script src="./datos.js?v=1.1.2"></script>
+<script src="./app.js?v=1.1.2"></script>
 </body>
 </html>
