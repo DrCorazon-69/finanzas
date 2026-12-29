@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis finanzas</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff">
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#17202b}
+  main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 110px)}
+  h2{font-size:17px;margin:20px 0 8px}
+  button,input,select,.boton{font:inherit;color:#17202b;min-height:46px;border-radius:12px;border:1px solid #dde2e8;background:#fff;padding:8px 12px}
+  input,select{width:100%;font-size:16px}
+  button,.boton{cursor:pointer}
+  .segmento{display:flex;gap:6px;background:#f3f5f8;border-radius:14px;padding:4px}
+  .segmento button{flex:1;border:0;background:transparent}
+  .segmento button[aria-pressed="true"]{background:#fff;color:#2f5f8f;font-weight:600}
+  .mes{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
+  .mes button{width:48px}
+  .balance{background:#2f5f8f;color:#fff;border-radius:22px;padding:18px}
+  .balance strong.grande{display:block;font-size:38px;margin:4px 0;overflow-wrap:anywhere}
+  .balance .par{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:10px}
+  .balance .par b{display:block;font-size:18px}
+  .balance button{background:transparent;color:#fff;border-color:#a9c6e2;margin-top:12px;width:100%}
+  .barra{height:8px;border-radius:4px;background:#eef1f5;overflow:hidden}
+  .barra i{display:block;height:8px;background:#2f5f8f}
+  .balance .barra{background:#51799f;margin-top:8px}
+  .balance .barra i{background:#fff}
+  .aviso-caja{border-radius:14px;padding:12px 14px;margin-top:10px;font-size:15px;font-weight:600}
+  .verde{background:#e3f3e9;color:#17603b}
+  .amarillo{background:#fff1cc;color:#6e4a00}
+  .rojo{background:#fde3e1;color:#97271f}
+  .vencida{background:#97271f;color:#fff}
+  .gris{background:#eef1f5;color:#4b5563}
+  .chip{display:inline-block;border-radius:10px;padding:3px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+  .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .tres div{border-radius:16px;padding:12px}
+  .tres b{display:block;font-size:26px;color:#17202b}
+  .tres small{display:block;color:#3f4a58}
+  .cat{margin-bottom:10px}
+  .linea{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px;font-size:15px}
+  .caja{border:1px solid #e3e7ec;border-radius:16px;padding:14px 16px}
+  ul{list-style:none;margin:0;padding:0}
+  li button{width:100%;display:flex;justify-content:space-between;gap:10px;text-align:left;border:0;border-bottom:1px solid #eceff3;border-radius:0;padding:12px 0}
+  li small{display:block;color:#5b6573;margin-top:3px}
+  li .der{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .suave{color:#5b6573;font-size:14px}
+  .principal{background:#2f5f8f;color:#fff;border:0;font-weight:600}
+  .pila{display:flex;flex-direction:column;gap:10px}
+  .boton{display:flex;align-items:center;justify-content:center;border:1px dashed #2f5f8f;color:#2f5f8f}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e3e7ec;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:8px 4px calc(env(safe-area-inset-bottom) + 8px)}
+  nav button{border:0;font-size:13px;color:#5b6573;padding:4px 0}
+  nav button[aria-current="page"]{color:#2f5f8f;font-weight:700}
+  nav #nuevo{justify-self:center;width:58px;height:58px;border-radius:29px;background:#2f5f8f;color:#fff;font-size:30px}
+  dialog{border:0;border-radius:20px;padding:20px;width:min(520px,calc(100% - 16px));max-height:92vh;color:#17202b}
+  dialog::backdrop{background:rgba(23,32,43,.45)}
+  form{display:flex;flex-direction:column;gap:12px}
+  label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#5b6573}
+  #foto-vista{max-width:100%;max-height:220px;border-radius:12px;align-self:center}
+  .borrar{color:#97271f}
+  .error{color:#97271f;margin:0}
+  .graf{display:flex;align-items:flex-end;gap:4px;height:170px;position:relative;margin-top:8px}
+  .graf div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:#5b6573}
+  .graf i{display:block;width:100%;background:#2f5f8f;border-radius:5px 5px 0 0}
+  .graf i.pasado{background:#c4463c}
+  .graf .meta{position:absolute;left:0;right:0;border-top:2px dashed #8a94a3;height:0;flex:none}
+  @media (min-width:700px){
+    main{max-width:1040px}
+    #inicio{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;align-items:start}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="segmento" role="group" aria-label="Perfil">
+    <button type="button" data-perfil="personal">Personal</button>
+    <button type="button" data-perfil="trabajo">Trabajo</button>
+  </div>
+  <div class="mes" id="barra-mes">
+    <button type="button" id="antes" aria-label="Anterior">‹</button>
+    <strong id="periodo"></strong>
+    <button type="button" id="despues" aria-label="Siguiente">›</button>
+  </div>
+
+  <div id="inicio" data-vista="inicio">
+    <div>
+      <div class="balance">
+        <span id="resta-titulo">Te resta</span>
+        <strong class="grande" id="resta"></strong>
+        <div class="barra"><i id="avance"></i></div>
+        <div class="par"><span>Presupuesto<b id="presupuesto"></b></span><span style="text-align:right">Gastado<b id="gastado"></b></span></div>
+        <button type="button" id="editar-presupuesto">Cambiar presupuesto</button>
+      </div>
+      <div class="aviso-caja" id="cuenta-mes"></div>
+      <h2>Por facturar</h2>
+      <ul id="urgentes"></ul>
+      <p class="suave" id="sin-urgentes">No hay facturas pendientes.</p>
+    </div>
+    <div>
+      <h2>En qué se va más</h2>
+      <div id="categorias"></div>
+      <h2>Facturas del mes</h2>
+      <div class="tres" id="porcentajes"></div>
+      <h2>No me corresponde</h2>
+      <div class="caja linea"><span>Por cobrar este mes</span><strong id="cobrar"></strong></div>
+    </div>
+  </div>
+
+  <div data-vista="gastos" hidden>
+    <ul id="lista"></ul>
+    <p class="suave" id="vacio">Sin gastos en este mes. Toca + para registrar.</p>
+  </div>
+
+  <div data-vista="anio" hidden>
+    <div class="balance">
+      <span>Acumulado del año</span>
+      <strong class="grande" id="anio-total"></strong>
+      <span id="anio-meta" class="suave" style="color:#fff"></span>
+    </div>
+    <h2>Gasto por mes</h2>
+    <div class="graf" id="grafica"></div>
+    <p class="suave" id="leyenda"></p>
+    <h2>Tendencia</h2>
+    <p class="caja" id="tendencia"></p>
+  </div>
+
+  <div data-vista="mas" hidden>
+    <h2>Enviar a Excel, correo o WhatsApp</h2>
+    <div class="pila">
+      <label>Qué enviar<select id="rango"><option value="mes">Mes seleccionado</option><option value="anio">Todo el año</option></select></label>
+      <button type="button" class="principal" id="compartir-csv">Compartir archivo para Excel</button>
+      <button type="button" id="copiar-tabla">Copiar tabla para pegar en Excel</button>
+      <button type="button" id="compartir-resumen">Enviar resumen (WhatsApp o correo)</button>
+      <p class="suave" id="estado-exportar" role="status">Se incluyen solo los gastos del perfil elegido.</p>
+    </div>
+    <h2>Mis datos para facturar</h2>
+    <form id="fiscales" class="pila">
+      <label>RFC<input name="rfc" autocapitalize="characters" autocomplete="off" maxlength="13"></label>
+      <label>Nombre o razón social<input name="nombre" autocomplete="off"></label>
+      <label>Código postal fiscal<input name="cp" inputmode="numeric" maxlength="5"></label>
+      <label>Régimen fiscal<input name="regimen"></label>
+      <label>Uso del CFDI<input name="uso"></label>
+      <label>Correo para recibir la factura<input name="correo" type="email"></label>
+      <button type="submit" class="principal">Guardar mis datos</button>
+      <p class="suave" id="estado-fiscales" role="status">Se guardan solo en este dispositivo.</p>
+    </form>
+    <p class="suave">Versión 1.1. Todavía no hay respaldo para restaurar: conserva tus tickets y facturas.</p>
+  </div>
+</main>
+
+<nav>
+  <button type="button" data-ir="inicio">Inicio</button>
+  <button type="button" data-ir="gastos">Gastos</button>
+  <button type="button" id="nuevo" aria-label="Registrar gasto">+</button>
+  <button type="button" data-ir="anio">Año</button>
+  <button type="button" data-ir="mas">Más</button>
+</nav>
+
+<dialog id="dialogo" aria-labelledby="titulo">
+  <form id="forma" novalidate>
+    <h2 id="titulo" style="margin:0"></h2>
+    <label>Importe (MXN)<input name="importe" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+    <label>Descripción<input name="descripcion" autocomplete="off" maxlength="80"></label>
+    <label>Fecha de compra<input name="fecha" type="date"></label>
+    <label>Categoría<select name="categoria"></select></label>
+    <label id="pago">¿Cómo pagaste la caseta?<select name="formaPago"><option value="">Elige…</option><option>Efectivo</option><option>TDC</option></select></label>
+    <label>¿Te corresponde este gasto?<select name="mio"><option value="si">Sí, es mío</option><option value="no">No me corresponde</option></select></label>
+    <div id="ajeno" class="pila">
+      <label>¿De quién es? (opcional)<input name="dequien" autocomplete="off" maxlength="60"></label>
+      <label>¿Ya te lo pagaron?<select name="pagado"><option value="no">Por cobrar</option><option value="si">Ya me pagaron</option></select></label>
+    </div>
+    <label>¿Tienes la factura?<select name="factura"></select></label>
+    <div id="bloque-plazo" class="pila">
+      <label>Tiempo para facturar<select name="plazo">
+        <option value="mes">Hasta fin de mes</option><option value="0">Solo el mismo día</option><option value="3">3 días</option>
+        <option value="7">7 días</option><option value="15">15 días</option><option value="30">30 días</option><option value="fecha">Elegir fecha límite</option>
+      </select></label>
+      <label id="bloque-limite">Fecha límite<input name="limite" type="date"></label>
+    </div>
+    <img id="foto-vista" alt="Foto del ticket">
+    <label class="boton">Tomar o elegir foto del ticket<input id="foto" type="file" accept="image/*" hidden></label>
+    <div id="acciones-foto" class="pila">
+      <button type="button" data-chat="Claude">Pedir factura con Claude</button>
+      <button type="button" data-chat="ChatGPT">Pedir factura con ChatGPT</button>
+      <button type="button" id="quitar-foto" class="borrar">Quitar foto</button>
+      <p class="suave" id="estado-chat" role="status">La factura la emite el negocio. Al compartir, la foto y tus datos salen de tu dispositivo.</p>
+    </div>
+    <p class="error" id="error" role="alert"></p>
+    <button type="submit" class="principal">Guardar gasto</button>
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="button" id="borrar" class="borrar">Borrar gasto</button>
+  </form>
+</dialog>
+
+<dialog id="dialogo-presupuesto" aria-labelledby="titulo-p">
+  <form id="forma-p" novalidate>
+    <h2 id="titulo-p" style="margin:0">Presupuesto mensual</h2>
+    <label>Importe (MXN)<input name="monto" inputmode="decimal" autocomplete="off"></label>
+    <p class="suave">Aplica desde el mes que estás viendo.</p>
+    <p class="error" id="error-p" role="alert"></p>
+    <button type="submit" class="principal">Guardar</button>
+    <button type="button" id="cancelar-p">Cancelar</button>
+  </form>
+</dialog>
+
+<script src="./logica.js?v=1.1.0"></script>
+<script src="./datos.js?v=1.1.0"></script>
+<script src="./app.js?v=1.1.0"></script>
+</body>
+</html>
