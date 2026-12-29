@@ -199,6 +199,13 @@ document.querySelectorAll('[data-chat]').forEach(b => b.onclick = () => {
   const d = fiscales, v = x => x || '(falta)';
   const texto = `Ayúdame a solicitar la factura de este ticket. Lee negocio, folio, fecha y total de la foto, dime cuál es su portal oficial de facturación y guíame para pedirla. No envíes nada sin que yo lo revise.\n\nMis datos:\nRFC: ${v(d.rfc)}\nNombre o razón social: ${v(d.nombre)}\nCódigo postal fiscal: ${v(d.cp)}\nRégimen fiscal: ${v(d.regimen)}\nUso del CFDI: ${v(d.uso)}\nCorreo: ${v(d.correo)}`;
   const estado = $('estado-chat');
+  // Con un enlace guardado, ChatGPT abre ese chat. Un enlace no puede llevar la foto.
+  if (b.dataset.chat === 'ChatGPT' && d.chatgpt) {
+    const copiado = navigator.clipboard ? navigator.clipboard.writeText(texto).then(() => true, () => false) : Promise.resolve(false);
+    window.open(d.chatgpt, '_blank', 'noopener');
+    copiado.then(ok => { estado.textContent = (ok ? 'Instrucciones copiadas: pégalas en el chat. ' : '') + 'Adjunta ahí la foto del ticket.'; });
+    return;
+  }
   const copia = navigator.clipboard ? navigator.clipboard.writeText(texto).then(() => true, () => false) : Promise.resolve(false);
   const archivo = new File([foto], 'ticket.jpg', { type: 'image/jpeg' });
   const avisar = async inicio => { estado.textContent = inicio + ((await copia) ? ' Las instrucciones quedaron copiadas: pégalas en el chat si no aparecen.' : ''); };
@@ -208,6 +215,13 @@ document.querySelectorAll('[data-chat]').forEach(b => b.onclick = () => {
     estado.textContent = `Elige ${b.dataset.chat} en el menú de compartir.`;
   } else avisar(`Este navegador no permite compartir la foto. Abre ${b.dataset.chat} y adjúntala.`);
 });
+
+$('compartir-foto').onclick = () => {
+  const archivo = new File([foto], 'ticket.jpg', { type: 'image/jpeg' });
+  if (navigator.canShare && navigator.canShare({ files: [archivo] }))
+    navigator.share({ files: [archivo] }).catch(() => {});
+  else $('estado-chat').textContent = 'Este navegador no permite compartir la foto.';
+};
 
 forma.addEventListener('submit', async e => {
   e.preventDefault();
@@ -324,6 +338,9 @@ $('compartir-resumen').onclick = () => {
 $('fiscales').addEventListener('submit', async e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
+  d.chatgpt = (d.chatgpt || '').trim();
+  if (d.chatgpt && !d.chatgpt.startsWith('https://chatgpt.com/'))
+    return void ($('estado-fiscales').textContent = 'El enlace debe empezar con https://chatgpt.com/');
   try { await Datos.ponerAjuste('fiscales', d); fiscales = d; $('estado-fiscales').textContent = 'Guardado en este dispositivo.'; }
   catch (err) { $('estado-fiscales').textContent = 'No se pudo guardar.'; }
 });

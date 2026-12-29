@@ -145,10 +145,11 @@
       <label>Régimen fiscal<input name="regimen"></label>
       <label>Uso del CFDI<input name="uso"></label>
       <label>Correo para recibir la factura<input name="correo" type="email"></label>
+      <label>Mi enlace de ChatGPT (opcional)<input name="chatgpt" type="url" inputmode="url" autocomplete="off" placeholder="https://chatgpt.com/…"></label>
       <button type="submit" class="principal">Guardar mis datos</button>
       <p class="suave" id="estado-fiscales" role="status">Se guardan solo en este dispositivo.</p>
     </form>
-    <p class="suave">Versión 1.1. Todavía no hay respaldo para restaurar: conserva tus tickets y facturas.</p>
+    <p class="suave">Versión 1.1.1. Todavía no hay respaldo para restaurar: conserva tus tickets y facturas.</p>
   </div>
 </main>
 
@@ -186,6 +187,7 @@
     <div id="acciones-foto" class="pila">
       <button type="button" data-chat="Claude">Pedir factura con Claude</button>
       <button type="button" data-chat="ChatGPT">Pedir factura con ChatGPT</button>
+      <button type="button" id="compartir-foto">Guardar o compartir la foto</button>
       <button type="button" id="quitar-foto" class="borrar">Quitar foto</button>
       <p class="suave" id="estado-chat" role="status">La factura la emite el negocio. Al compartir, la foto y tus datos salen de tu dispositivo.</p>
     </div>
@@ -207,8 +209,8 @@
   </form>
 </dialog>
 
-<script src="./logica.js?v=1.1.0"></script>
-<script src="./datos.js?v=1.1.0"></script>
-<script src="./app.js?v=1.1.0"></script>
+<script src="./logica.js?v=1.1.1"></script>
+<script src="./datos.js?v=1.1.1"></script>
+<script src="./app.js?v=1.1.1"></script>
 </body>
 </html>
