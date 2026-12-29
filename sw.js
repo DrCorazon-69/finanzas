@@ -1,6 +1,6 @@
 // Guarda una copia de la app para que abra sin internet
-const CACHE = 'finanzas-1.1.2';
-const ARCHIVOS = ['./', './index.html', './app.js?v=1.1.2', './logica.js?v=1.1.2', './datos.js?v=1.1.2', './manifest.webmanifest', './apple-touch-icon.png'];
+const CACHE = 'finanzas-1.1.3';
+const ARCHIVOS = ['./', './index.html', './app.js?v=1.1.3', './logica.js?v=1.1.3', './datos.js?v=1.1.3', './manifest.webmanifest', './pdf.min.js?v=6.2.108', './pdf.worker.min.js?v=6.2.108', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

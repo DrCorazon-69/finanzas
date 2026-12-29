@@ -3,7 +3,7 @@
   const orden = l => [...l].sort((a, b) => a.localeCompare(b, 'es'));
   const CATEGORIAS = {
     personal: orden(['Vivienda', 'Alimentación', 'Transporte', 'Suscripciones', 'Salud', 'Otros']),
-    trabajo: orden(['Casetas', 'Comida', 'Competitivo', 'Cubetas', 'EPP', 'Gasolina', 'Herramientas', 'Hotel', 'Misceláneos', 'Otros', 'Papelería', 'Uber'])
+    trabajo: orden(['Casetas (efectivo)', 'Casetas (TDC)', 'Comida', 'Competitivo', 'Cubetas', 'EPP', 'Gasolina', 'Herramientas', 'Hotel', 'Misceláneos', 'Otros', 'Papelería', 'Uber'])
   };
   const FACTURAS = { tengo: '✓ Ya tengo', espera: '◷ En espera', falta: '✕ Falta', noaplica: 'No aplica' };
   const PRESUPUESTO_INICIAL = { trabajo: 3550000, personal: 0 };
@@ -35,6 +35,9 @@
 
   const porFecha = (a, b) => b.fecha.localeCompare(a.fecha) || b.creado - a.creado;
 
+  // Las casetas se separan según cómo se pagaron
+  const nombreCategoria = m => m.categoria === 'Casetas' && m.formaPago ? `Casetas (${m.formaPago === 'TDC' ? 'TDC' : 'efectivo'})` : m.categoria;
+
   function presupuestoDe(guardados, perfil, mes) {
     const p = (guardados && guardados[perfil]) || {};
     const meses = Object.keys(p).sort();
@@ -48,7 +51,7 @@
     let mios = 0, porCobrar = 0;
     const cats = {}, facturas = { tengo: [0, 0], espera: [0, 0], falta: [0, 0] };
     for (const m of lista) {
-      if (m.mio) { mios += m.centavos; cats[m.categoria] = (cats[m.categoria] || 0) + m.centavos; }
+      if (m.mio) { mios += m.centavos; const c = nombreCategoria(m); cats[c] = (cats[c] || 0) + m.centavos; }
       else if (!m.pagado) porCobrar += m.centavos;
       if (facturas[m.factura]) { facturas[m.factura][0]++; facturas[m.factura][1] += m.centavos; }
     }
@@ -87,7 +90,7 @@
   const csv = f => '\ufeff' + f.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const tsv = f => f.map(r => r.join('\t')).join('\n');
 
-  const api = { CATEGORIAS, FACTURAS, aCentavos, formato, finDeMes, diasEntre, fechaLimite, semaforo, pendiente, presupuestoDe, resumen, pendientes, anual, filas, csv, tsv };
+  const api = { nombreCategoria, CATEGORIAS, FACTURAS, aCentavos, formato, finDeMes, diasEntre, fechaLimite, semaforo, pendiente, presupuestoDe, resumen, pendientes, anual, filas, csv, tsv };
   if (typeof module !== 'undefined') module.exports = api;
   else global.Logica = api;
 })(this);

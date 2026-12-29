@@ -32,7 +32,7 @@ const textoPlazo = d => d < 0 ? 'Plazo vencido' : d === 0 ? 'Vence hoy' : `Queda
 function fila(m) {
   const li = crear('li'), b = crear('button'), izq = crear('span'), der = crear('span', undefined, 'der');
   b.type = 'button';
-  izq.append(crear('span', m.descripcion), crear('small', `${diaCorto(m.fecha)} · ${m.categoria}${m.formaPago ? ' · ' + m.formaPago : ''}${m.foto ? ' · con foto' : ''}`));
+  izq.append(crear('span', m.descripcion), crear('small', `${diaCorto(m.fecha)} · ${L.nombreCategoria(m)}${m.foto ? ' · con foto' : ''}`));
   if (!m.mio) izq.append(crear('small', (m.pagado ? 'Ya me pagaron' : 'Por cobrar') + (m.dequien ? ' · ' + m.dequien : '')));
   der.append(crear('strong', formato(m.centavos)), crear('span', FACTURAS[m.factura], 'chip ' + COLOR[m.factura]));
   if (L.pendiente(m)) {
@@ -42,7 +42,26 @@ function fila(m) {
   b.append(izq, der);
   b.onclick = () => abrirForma(m);
   li.append(b);
+  if (L.pendiente(m)) {
+    const acciones = crear('div', undefined, 'acciones');
+    const otra = m.factura === 'espera' ? 'falta' : 'espera';
+    for (const [estado, texto] of [['tengo', '✓ Ya la tengo'], [otra, otra === 'falta' ? 'Marcar: falta' : 'Marcar: en espera']]) {
+      const a = crear('button', texto, COLOR[estado]);
+      a.type = 'button';
+      a.onclick = () => cambiarFactura(m, estado);
+      acciones.append(a);
+    }
+    li.append(acciones);
+  }
   return li;
+}
+
+async function cambiarFactura(m, factura) {
+  try {
+    await Datos.guardar({ ...m, factura });
+    movimientos = await Datos.todos();
+    pintar();
+  } catch (err) { alert('No se pudo cambiar. Inténtalo otra vez.'); }
 }
 
 function pintarInicio(r) {
@@ -62,7 +81,7 @@ function pintarInicio(r) {
   }
 
   const p = L.pendientes(movimientos, perfil, hoy());
-  $('urgentes').replaceChildren(...p.slice(0, 5).map(x => fila(x.m)));
+  $('urgentes').replaceChildren(...p.map(x => fila(x.m)));
   $('sin-urgentes').hidden = p.length > 0;
 
   $('categorias').replaceChildren(...(r.categorias.length ? r.categorias.map(c => {
@@ -119,8 +138,11 @@ function pintar() {
   $('periodo').textContent = vista === 'anio' ? mes.slice(0, 4) : nombreMes(mes);
   const r = L.resumen(movimientos, perfil, mes);
   pintarInicio(r);
-  $('lista').replaceChildren(...r.lista.map(fila));
-  $('vacio').hidden = r.lista.length > 0;
+  const filtro = $('filtro').value;
+  const visibles = r.lista.filter(m => !filtro || m.factura === filtro);
+  $('lista').replaceChildren(...visibles.map(fila));
+  $('vacio').textContent = filtro ? 'No hay gastos con ese estatus en este mes.' : 'Sin gastos en este mes. Toca + para registrar.';
+  $('vacio').hidden = visibles.length > 0;
   pintarAnio();
 }
 
@@ -128,7 +150,6 @@ function pintar() {
 const opcion = (valor, texto) => new Option(texto, valor);
 
 function ajustarForma() {
-  $('pago').hidden = campos.categoria.value !== 'Casetas';
   $('ajeno').hidden = campos.mio.value === 'si';
   $('bloque-plazo').hidden = !(campos.factura.value === 'espera' || campos.factura.value === 'falta');
   $('bloque-limite').hidden = campos.plazo.value !== 'fecha';
@@ -164,14 +185,13 @@ function abrirForma(m) {
   $('error').textContent = '';
   $('titulo').textContent = (m ? 'Editar gasto · ' : 'Nuevo gasto · ') + (perfil === 'personal' ? 'Personal' : 'Trabajo');
   const cats = [...CATEGORIAS[perfil]];
-  if (m && !cats.includes(m.categoria)) cats.push(m.categoria); // categoría de la versión anterior
+  if (m && !cats.includes(L.nombreCategoria(m))) cats.push(L.nombreCategoria(m)); // categoría de la versión anterior
   campos.categoria.replaceChildren(opcion('', 'Elige…'), ...cats.map(c => opcion(c, c)));
   campos.factura.replaceChildren(...Object.entries(FACTURAS).map(([v, t]) => opcion(v, t)));
   campos.importe.value = m ? (m.centavos / 100).toFixed(2) : '';
   campos.descripcion.value = m ? m.descripcion : '';
   campos.fecha.value = m ? m.fecha : hoy();
-  campos.categoria.value = m ? m.categoria : '';
-  campos.formaPago.value = (m && m.formaPago) || '';
+  campos.categoria.value = m ? L.nombreCategoria(m) : '';
   campos.mio.value = !m || m.mio ? 'si' : 'no';
   campos.pagado.value = m && m.pagado ? 'si' : 'no';
   campos.dequien.value = m ? m.dequien : '';
@@ -227,13 +247,15 @@ forma.addEventListener('submit', async e => {
   e.preventDefault();
   const error = t => { $('error').textContent = t; };
   const centavos = L.aCentavos(campos.importe.value);
-  const mio = campos.mio.value === 'si', categoria = campos.categoria.value, plazo = campos.plazo.value;
+  const mio = campos.mio.value === 'si', elegida = campos.categoria.value, plazo = campos.plazo.value;
   const pide = campos.factura.value === 'espera' || campos.factura.value === 'falta';
   if (centavos === null) return error('Escribe un importe mayor que cero, por ejemplo 245.50');
   if (!campos.descripcion.value.trim()) return error('Escribe una descripción.');
   if (!campos.fecha.value) return error('Elige la fecha.');
-  if (!categoria) return error('Elige la categoría.');
-  if (categoria === 'Casetas' && !campos.formaPago.value) return error('Indica si la caseta fue en efectivo o TDC.');
+  if (!elegida) return error('Elige la categoría.');
+  if (elegida === 'Casetas') return error('Elige Casetas (efectivo) o Casetas (TDC).');
+  const caseta = /^Casetas \((efectivo|TDC)\)$/.exec(elegida);
+  const categoria = caseta ? 'Casetas' : elegida;
   if (pide && plazo === 'fecha' && !campos.limite.value) return error('Elige la fecha límite para facturar.');
   const m = {
     id: editando ? editando.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
@@ -241,7 +263,7 @@ forma.addEventListener('submit', async e => {
     perfil: editando ? editando.perfil : perfil, centavos, mio, categoria, plazo,
     descripcion: campos.descripcion.value.trim(),
     fecha: campos.fecha.value,
-    formaPago: categoria === 'Casetas' ? campos.formaPago.value : '',
+    formaPago: caseta ? (caseta[1] === 'TDC' ? 'TDC' : 'Efectivo') : '',
     pagado: !mio && campos.pagado.value === 'si',
     dequien: mio ? '' : campos.dequien.value.trim(),
     factura: campos.factura.value,
@@ -258,6 +280,7 @@ forma.addEventListener('submit', async e => {
 });
 
 $('nuevo').onclick = () => abrirForma();
+$('filtro').onchange = () => pintar();
 $('cancelar').onclick = () => dialogo.close();
 $('borrar').onclick = async () => {
   if (!editando || !confirm('¿Borrar este gasto y su foto? No se puede deshacer.')) return;
@@ -330,7 +353,7 @@ $('compartir-resumen').onclick = () => {
   const total = lista.filter(m => m.mio).reduce((s, m) => s + m.centavos, 0);
   const texto = `Gastos ${perfil === 'trabajo' ? 'de trabajo' : 'personales'} ${periodo}\nTotal: ${formato(total)}\n\n` +
     [...lista].sort((a, b) => a.fecha.localeCompare(b.fecha))
-      .map(m => `${diaCorto(m.fecha)} · ${m.descripcion} (${m.categoria}) ${formato(m.centavos)} · Factura: ${FACTURAS[m.factura]}${m.mio ? '' : ' · No me corresponde'}`).join('\n');
+      .map(m => `${diaCorto(m.fecha)} · ${m.descripcion} (${L.nombreCategoria(m)}) ${formato(m.centavos)} · Factura: ${FACTURAS[m.factura]}${m.mio ? '' : ' · No me corresponde'}`).join('\n');
   if (navigator.share) navigator.share({ text: texto }).catch(() => {});
   else window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
 };
@@ -349,7 +372,7 @@ $('fiscales').addEventListener('submit', async e => {
 let constancia = null;
 function pintarConstancia(aviso) {
   $('estado-constancia').textContent = aviso || (constancia ? `Guardada en este dispositivo: ${constancia.name}` : 'Sin constancia. Se guarda solo en este dispositivo.');
-  $('compartir-constancia').hidden = $('quitar-constancia').hidden = !constancia;
+  $('ver-constancia').hidden = $('compartir-constancia').hidden = $('quitar-constancia').hidden = !constancia;
 }
 $('constancia').addEventListener('change', async e => {
   const f = e.target.files[0];
@@ -365,6 +388,30 @@ $('compartir-constancia').onclick = () => {
   const archivo = new File([constancia.blob], constancia.name, { type: 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [archivo] })) navigator.share({ files: [archivo] }).catch(() => {});
   else window.open(URL.createObjectURL(archivo), '_blank');
+};
+$('cerrar-visor').onclick = () => $('visor').close();
+$('ver-constancia').onclick = async () => {
+  const paginas = $('paginas');
+  paginas.replaceChildren(crear('p', 'Abriendo…', 'suave'));
+  $('visor').showModal();
+  try {
+    const pdf = await import('./pdf.min.js?v=6.2.108');
+    pdf.GlobalWorkerOptions.workerSrc = './pdf.worker.min.js?v=6.2.108';
+    const tarea = pdf.getDocument({ data: new Uint8Array(await constancia.blob.arrayBuffer()) });
+    const doc = await tarea.promise;
+    paginas.replaceChildren();
+    for (let n = 1; n <= Math.min(doc.numPages, 10); n++) {
+      const pagina = await doc.getPage(n);
+      const vista = pagina.getViewport({ scale: 1600 / pagina.getViewport({ scale: 1 }).width });
+      const lienzo = crear('canvas');
+      lienzo.width = vista.width; lienzo.height = vista.height;
+      paginas.append(lienzo);
+      await pagina.render({ canvas: lienzo, canvasContext: lienzo.getContext('2d'), viewport: vista }).promise;
+    }
+    await tarea.destroy();
+  } catch (err) {
+    paginas.replaceChildren(crear('p', 'No se pudo mostrar este PDF. Usa “Compartir constancia” y guárdalo en Archivos para verlo.', 'error'));
+  }
 };
 $('quitar-constancia').onclick = async () => {
   if (!confirm('¿Quitar la constancia de la app?')) return;
